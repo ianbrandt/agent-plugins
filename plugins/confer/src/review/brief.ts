@@ -58,9 +58,9 @@ function earlier(run: RunState): string[] {
     '',
     fence(JSON.stringify(run.earlier, null, 2), 'untrusted'),
     '',
-    'A `withdrawn` or `refuted` finding was judged not to be a defect, for the reason in `why`. Raise it again only with evidence that `why` does not answer, such as code that changed since, and state what is new.',
+    'A `withdrawn` finding was retracted by the reviewer that reported it, and a `refuted` one failed a probe, for the reason in `why`. Raise it again only with evidence that `why` does not answer, such as code that changed since, and state what is new.',
     '',
-    'An `agreed` or `confirmed` finding is a known defect. Where the reviewed tree still has it, report it as a finding of yours with its earlier id in the evidence; where the tree no longer has it, leave it out. Dispute the other reviewer\'s report of a known defect only with evidence that the reviewed tree no longer has it.',
+    'An `agreed` or `confirmed` finding is a known defect. Where the reviewed tree still has it and it is in the scope of this review, report it as a finding of yours with its earlier id in the evidence; otherwise leave it out. When several earlier ids are one defect, report one finding. Dispute the other reviewer\'s report of a known defect only with evidence that the reviewed tree no longer has it.',
     '',
   ]
 }

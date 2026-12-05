@@ -190,11 +190,12 @@ export async function reclaim($: EngineInterface): Promise<void> {
   }
 }
 
-const settledStatuses: readonly string[] = ['agreed', 'confirmed', 'withdrawn', 'refuted']
+const earlierLimitChars = 64_000
 
-// The complete reviews of the same base commit that reclaim has not deleted yet, newest first. A base commit is in one repository's history, so no path is compared, and a review from another worktree or clone matches.
-// shortcut: a defect settled in several runs is listed once per run; merge them if a brief grows past what a reviewer reads.
+// The complete reviews of the same base commit that reclaim has not deleted yet, newest first, while they fit the limit. A base commit is in one repository's history, so no path is compared, and a review from another worktree or clone matches.
 async function earlierRuns($: EngineInterface, run: RunState): Promise<Earlier[]> {
+  // shortcut: none on Windows, where an earlier review of someone else's code would reach Codex, which runs unsandboxed there, without confirmForeign's question; record each run's source if Windows needs the list.
+  if (isWindowsPath(run.top)) return []
   const entries = await $.fs.list(await tmpRoot($)).catch(() => [])
   const found: (Earlier & { at: number })[] = []
   for (const entry of entries) {
@@ -202,13 +203,24 @@ async function earlierRuns($: EngineInterface, run: RunState): Promise<Earlier[]
     const old = await readRun($, entry.name)
     const tree = old?.phases?.[0]?.tree
     if (old === undefined || old.status !== 'complete' || kindOf(old) !== 'review' || old.base !== run.base || tree === undefined || !Array.isArray(old.findings)) continue
-    const findings = old.findings.filter(f => settledStatuses.includes(f.status)).map(f => {
+    // A fix review read another tree, and a defect it reports fixed is gone from the checkout.
+    const reviewed = old.findings.filter(f => f.phase === 0)
+    const fixed = new Set(old.phases.flatMap(p => Object.entries(p.outcomes ?? {}).flatMap(([id, outcome]) => (outcome === 'fixed' ? [id] : []))))
+    const known = issues(reviewed.filter(isConfirmed)).filter(g => !g.some(f => fixed.has(f.id))).map(g => g[0]!)
+    const findings = [...known, ...reviewed.filter(f => f.status === 'withdrawn' || f.status === 'refuted')].map(f => {
       const why = f.settled?.evidence ?? f.rulings.findLast(r => r.ruling === 'withdraw')?.evidence
       return { id: `${old.id}/${f.id}`, status: f.status, severity: f.severity, path: f.path, ...(f.line !== undefined && { line: f.line }), evidence: f.evidence, fix: f.fix, ...(why !== undefined && { why }) }
     })
     if (findings.length > 0) found.push({ run: old.id, tree, findings, at: old.createdAt })
   }
-  return found.sort((a, b) => b.at - a.at).map(({ at, ...earlier }) => earlier)
+  const kept: Earlier[] = []
+  let chars = 0
+  for (const { at, ...earlier } of found.sort((a, b) => b.at - a.at)) {
+    chars += JSON.stringify(earlier).length
+    if (chars > earlierLimitChars) break
+    kept.push(earlier)
+  }
+  return kept
 }
 
 // Codex runs with --approve-for-me on Windows (codex/run.ts), so code from someone else is

@@ -63,7 +63,13 @@ uses native events only. Under some managed settings, a user plugin's `classic.*
   commit alone: a commit is in one repository's history, so a review from another worktree matches
   with no path compared. A rebased branch has a new base and starts with no earlier findings, as
   does a review of an uncommitted change after a commit, since its base is `HEAD`. Earlier findings
-  are available for as long as the run directory is, a week after the run ended.
+  are available for as long as the run directory is, a week after the run ended. Only the first
+  review's findings are listed, without those a fix review fixed, and the newest runs are kept up
+  to 64,000 characters. None are listed for a checkout on Windows, where Codex has no sandbox and
+  an earlier review of someone else's code would arrive without the consent question. A repeat of
+  the third of the four reviews, given the first two, ended in three rounds with no dispute and no
+  probe, against five rounds, eight disputes, and three probes, and its reviewers cost $3.46
+  against $12.20.
 - In `/confer:ask`, each side answers in the first round without seeing the other's answer, and the
   session only relays. A draft to critique, or one side critiquing the other's first answer, anchors
   both on its framing. `/confer:plan` starts from the session's draft, since only that session can

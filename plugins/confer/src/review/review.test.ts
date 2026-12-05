@@ -2139,3 +2139,46 @@ test('a review on another base is given no earlier findings', async ($, on) => {
   expect(state(w.files, round1.run).earlier).toBeUndefined()
   expect(w.codexPrompts.at(-1)).not.toContain('## Earlier reviews')
 })
+
+test('a run that did not end complete, a fix review\'s finding, and a finding a fix review fixed are not earlier findings', async ($, on) => {
+  const w = world(on)
+  const incomplete = await settledRun($, w)
+  w.files[`${root}/${incomplete}/state.json`] = JSON.stringify({ ...state(w.files, incomplete), status: 'incomplete' })
+  const fixed = await settledRun($, w)
+  const old = state(w.files, fixed)
+  old.phases.push({ ...old.phases[0], number: 1, outcomes: { C1: 'fixed' } })
+  old.findings.push({ ...old.findings[0], id: 'C2', phase: 1 })
+  w.files[`${root}/${fixed}/state.json`] = JSON.stringify(old)
+
+  const round1 = await anotherStart($)
+
+  expect(state(w.files, round1.run).earlier).toEqual([{ run: fixed, tree: 'tree1', findings: [expect.objectContaining({ id: `${fixed}/X1` })] }])
+})
+
+test('a defect both reviewers found in an earlier run is listed once', async ($, on) => {
+  const w = world(on, { codex: [codexSays(first([bug('1')])), codexSays(later([ruling('X1', 'agree'), { ...ruling('C1', 'agree'), same: 'X1' }]))] })
+  const round1 = await begin($)
+  await claude($, round1, first([bug('1')]))
+  const round2 = await call($, 'review_round', { run: round1.run })
+  await claude($, round2, later([ruling('C1', 'agree'), ruling('X1', 'agree')]))
+  expect(await call($, 'review_round', { run: round1.run })).toMatchObject({ status: 'complete' })
+
+  const next = await anotherStart($)
+
+  expect(state(w.files, next.run).earlier[0].findings.map((f: any) => f.id)).toEqual([`${round1.run}/C1`])
+})
+
+test('earlier runs past 64,000 characters of findings are left out, oldest first', async ($, on) => {
+  const w = world(on)
+  const oldest = await settledRun($, w)
+  await w.clock.advance(1)
+  const big = await settledRun($, w)
+  const run = state(w.files, big)
+  run.findings[0].evidence = 'e'.repeat(63_500)
+  w.files[`${root}/${big}/state.json`] = JSON.stringify(run)
+
+  const round1 = await anotherStart($)
+
+  expect(state(w.files, round1.run).earlier.map((e: any) => e.run)).toEqual([big])
+  expect(oldest).not.toBe(big)
+})
