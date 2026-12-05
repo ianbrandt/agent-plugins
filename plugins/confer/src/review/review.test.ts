@@ -2084,3 +2084,58 @@ test('on Windows, a commit on a local branch of this clone starts with no sandbo
   expect(await begin($, { args: commit })).not.toHaveProperty('error')
   expect(asked).toEqual([])
 })
+
+// Claude's C1 is agreed, and Codex withdraws its X1.
+async function settledRun($: Engine, w: ReturnType<typeof world>, input: object = {}) {
+  w.codex.push(codexSays(first([bug('1')])), codexSays(later([ruling('C1', 'agree'), ruling('X1', 'withdraw')])))
+  const round1 = await begin($, input)
+  await claude($, round1, first([bug('1')]))
+  const round2 = await call($, 'review_round', { run: round1.run })
+  await claude($, round2, later([ruling('C1', 'agree'), ruling('X1', 'dispute')]))
+  expect(await call($, 'review_round', { run: round1.run })).toMatchObject({ status: 'complete' })
+  return round1.run as string
+}
+
+test('a review on the same base gives both reviewers the settled findings of earlier complete runs', async ($, on) => {
+  const w = world(on)
+  const old = await settledRun($, w)
+  const cancelled = await anotherStart($)
+  await call($, 'review_cancel', { run: cancelled.run })
+  w.codex.push(codexSays(first()))
+
+  const round1 = await anotherStart($)
+  await claude($, round1, first())
+  await call($, 'review_round', { run: round1.run })
+
+  expect(round1.earlier).toBe(1)
+  expect(state(w.files, round1.run).earlier).toEqual([
+    {
+      run: old,
+      tree: 'tree1',
+      findings: [
+        { id: `${old}/C1`, status: 'agreed', severity: 'high', path: 'a.ts', line: 3, evidence: 'evidence 1', fix: 'fix 1' },
+        { id: `${old}/X1`, status: 'withdrawn', severity: 'high', path: 'a.ts', line: 3, evidence: 'evidence 1', fix: 'fix 1', why: 'withdraw X1' },
+      ],
+    },
+  ])
+  for (const prompt of [w.spawned.at(-1)!.prompt, w.codexPrompts.at(-1)!]) {
+    expect(prompt).toContain('## Earlier reviews')
+    expect(prompt).toContain(`"id": "${old}/X1"`)
+    expect(prompt).toContain('"why": "withdraw X1"')
+    expect(prompt).not.toContain(cancelled.run)
+  }
+})
+
+test('a review on another base is given no earlier findings', async ($, on) => {
+  const w = world(on, { answers: rangeSides('first..last'), match: rangeTree(rangeBase) })
+  await settledRun($, w)
+  w.codex.push(codexSays(first()))
+
+  const round1 = await call($, 'review_start', { args: 'first..last', pick: 'complex', isSure: true })
+  await claude($, round1, first())
+  await call($, 'review_round', { run: round1.run })
+
+  expect(round1.earlier).toBeUndefined()
+  expect(state(w.files, round1.run).earlier).toBeUndefined()
+  expect(w.codexPrompts.at(-1)).not.toContain('## Earlier reviews')
+})

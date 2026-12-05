@@ -9,7 +9,7 @@ import { runGitTool } from './git-tool'
 import { report } from './report'
 import { snapshot } from './snapshot'
 import { forget, getRun, isEnded, readRun, remember, save, tmpRoot } from './state'
-import type { Ending, RunState } from './state'
+import type { Earlier, Ending, RunState } from './state'
 import { cleanup, failEndedAgent, runCodexAttempts } from './steps'
 import { foreignSource, prepare, readTarget } from './target'
 import type { ReviewSide } from './types'
@@ -190,6 +190,27 @@ export async function reclaim($: EngineInterface): Promise<void> {
   }
 }
 
+const settledStatuses: readonly string[] = ['agreed', 'confirmed', 'withdrawn', 'refuted']
+
+// The complete reviews of the same base commit that reclaim has not deleted yet, newest first. A base commit is in one repository's history, so no path is compared, and a review from another worktree or clone matches.
+// shortcut: a defect settled in several runs is listed once per run; merge them if a brief grows past what a reviewer reads.
+async function earlierRuns($: EngineInterface, run: RunState): Promise<Earlier[]> {
+  const entries = await $.fs.list(await tmpRoot($)).catch(() => [])
+  const found: (Earlier & { at: number })[] = []
+  for (const entry of entries) {
+    if (entry.kind !== 'dir' || entry.isLink || entry.name === run.id) continue
+    const old = await readRun($, entry.name)
+    const tree = old?.phases?.[0]?.tree
+    if (old === undefined || old.status !== 'complete' || kindOf(old) !== 'review' || old.base !== run.base || tree === undefined || !Array.isArray(old.findings)) continue
+    const findings = old.findings.filter(f => settledStatuses.includes(f.status)).map(f => {
+      const why = f.settled?.evidence ?? f.rulings.findLast(r => r.ruling === 'withdraw')?.evidence
+      return { id: `${old.id}/${f.id}`, status: f.status, severity: f.severity, path: f.path, ...(f.line !== undefined && { line: f.line }), evidence: f.evidence, fix: f.fix, ...(why !== undefined && { why }) }
+    })
+    if (findings.length > 0) found.push({ run: old.id, tree, findings, at: old.createdAt })
+  }
+  return found.sort((a, b) => b.at - a.at).map(({ at, ...earlier }) => earlier)
+}
+
 // Codex runs with --approve-for-me on Windows (codex/run.ts), so code from someone else is
 // reviewed there only on the user's yes.
 async function confirmForeign($: EngineInterface, source: string | undefined, isUnattended: boolean): Promise<void> {
@@ -238,6 +259,8 @@ export async function start($: EngineInterface, input: Input, options: PluginOpt
   try {
     tree = await prepare($, run, async () => save($, run, await $.clock.now()))
     paths = await changedPaths($, run, run.base, tree, target.kind === 'path' ? target.path : undefined)
+    const earlier = paths.length === 0 ? [] : await earlierRuns($, run)
+    if (earlier.length > 0) run.earlier = earlier
   } catch (error) {
     run.phases.push({ number: 0, tier: choice.tier, claude: choice.claude, codex: choice.codex, ...fallbackOf(choice), round: 0, paths: [], selected: [], state: 'done' })
     await end($, run, 'failed', `The review could not start: ${message(error)}`)
@@ -247,7 +270,7 @@ export async function start($: EngineInterface, input: Input, options: PluginOpt
   if (paths.length === 0) return end($, run, 'nothing-to-review')
   newAttempt(run, 'claude')
   await save($, run, await $.clock.now())
-  return { ...roundResult(run), target: target.kind, fix, tier: choice.tier, claude: choice.claude, codex: choice.codex, ...fallbackOf(choice) }
+  return { ...roundResult(run), target: target.kind, fix, tier: choice.tier, claude: choice.claude, codex: choice.codex, ...fallbackOf(choice), ...(run.earlier !== undefined && { earlier: run.earlier.length }) }
 }
 
 export async function round($: EngineInterface, input: Input, options: PluginOptions): Promise<Result> {

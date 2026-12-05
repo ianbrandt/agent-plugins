@@ -85,6 +85,8 @@ export type RunState = {
   findingsFile?: string
   // A review's arguments as typed, so a fix review at a picked tier keeps the tier flags.
   args?: string
+  // Read once at review_start, so every round's brief is the same after an earlier run's directory is deleted.
+  earlier?: Earlier[]
   phases: Phase[]
   findings: Finding[]
   attempts: Attempt[]
@@ -93,6 +95,9 @@ export type RunState = {
   createdAt: number
   updatedAt: number
 }
+
+// A complete review of the same base: the tree it reviewed, and each settled finding with why it was withdrawn or how its probe ended.
+export type Earlier = { run: string; tree: string; findings: (Pick<Finding, 'id' | 'status' | 'severity' | 'path' | 'line' | 'evidence' | 'fix'> & { why?: string })[] }
 
 export const endings: readonly string[] = ['complete', 'nothing-to-review', 'incomplete', 'drifted', 'cancelled', 'expired', 'failed']
 export const isEnded = (run: RunState) => endings.includes(run.status)

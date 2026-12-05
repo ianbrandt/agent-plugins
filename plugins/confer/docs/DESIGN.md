@@ -54,6 +54,16 @@ uses native events only. Under some managed settings, a user plugin's `classic.*
   reviewer's start and end is written with `$.ui.log`, a transcript line the model does not see,
   which reaches a headless run as a `ui_log` message.
 - Tokens and estimated cost for both sides are reported for each run, with no budget cap.
+- A review starts with the settled findings of earlier complete reviews of the same base commit,
+  read from their `state.json` files at `review_start` and listed in both briefs. A withdrawn or
+  refuted finding is listed with the reason, and is raised again only with new evidence. An agreed or
+  confirmed finding is listed as a known defect, which a reviewer reports again where the tree still
+  has it and disputes only with evidence that the tree no longer has it. Four reviews of one branch
+  on 2026-11-25 and 2026-11-26 each settled the same three points again. Runs are matched by base
+  commit alone: a commit is in one repository's history, so a review from another worktree matches
+  with no path compared. A rebased branch has a new base and starts with no earlier findings, as
+  does a review of an uncommitted change after a commit, since its base is `HEAD`. Earlier findings
+  are available for as long as the run directory is, a week after the run ended.
 - In `/confer:ask`, each side answers in the first round without seeing the other's answer, and the
   session only relays. A draft to critique, or one side critiquing the other's first answer, anchors
   both on its framing. `/confer:plan` starts from the session's draft, since only that session can
