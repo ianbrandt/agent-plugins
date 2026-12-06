@@ -107,7 +107,6 @@ function world(on: On, options: Options = {}) {
       status: 'completed',
       agentId: `agent-${spawned.findIndex(s => s.tool_use_id === e.tool_use_id) + 1}`,
       resolvedModel: 'claude-opus-5-5',
-      usage: { input_tokens: 50, output_tokens: 5, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
     } as never,
   }))
   return { runs, files, codex, codexPrompts, codexDirs, spawned, registered, agentTypes, clock }
@@ -130,7 +129,7 @@ async function claude($: Engine, round: any, reply: string) {
   const tool_use_id = `toolu_${++toolUse}`
   const spawn = await $.agent.spawn({ prompt, description, subagentType: subagent_type, tool_use_id, background: true } as never)
   if (spawn.agentId !== undefined) {
-    await $.turn.complete({ answer: reply, agentId: spawn.agentId, durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' } as never)
+    await $.turn.complete({ answer: reply, agentId: spawn.agentId, durationMs: 1, isAborted: false, turnId: 't', reason: 'answer', usage: { input_tokens: 50, output_tokens: 5, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, model: 'claude-opus-5-5' } } as never)
   }
   await $.tool.call({ tool: 'Agent', tool_use_id, description, prompt, subagent_type } as never)
   return spawn

@@ -100,15 +100,11 @@ export async function onAgentCall<E extends { tool_use_id: string }, R extends A
   if (found === undefined) return result
   const { run, attempt } = found
   const before = attempt.status
-  const record = result.result as { status?: string; agentId?: string; resolvedModel?: string; usage?: Record<string, number | null>; handbackReport?: { text?: unknown } } | undefined
+  const record = result.result as { status?: string; agentId?: string; resolvedModel?: string; handbackReport?: { text?: unknown } } | undefined
   if (result.deny !== undefined || result.isError) fail(attempt, `The Agent call failed: ${result.deny ?? result.text}`)
   else if (record?.status === 'completed') {
-    price(attempt, record.resolvedModel, {
-      input_tokens: record.usage?.input_tokens ?? 0,
-      output_tokens: record.usage?.output_tokens ?? 0,
-      cache_creation_input_tokens: record.usage?.cache_creation_input_tokens ?? null,
-      cache_read_input_tokens: record.usage?.cache_read_input_tokens ?? null,
-    })
+    // The usage here is that of the reviewer's last request alone, so the attempt is priced from turn.complete, where it is summed.
+    attempt.resolvedModel ??= record.resolvedModel
     // turn.complete can arrive after this call returns. handbackReport is the reviewer's final reply on 2.1.319, and absent on a withheld hand-back.
     const text = record.handbackReport?.text
     if (attempt.status === 'running') {
@@ -127,8 +123,7 @@ export async function onTurn($: EngineInterface, e: { agentId?: string; answer: 
   const found = reviewerAttempt(a => a.agentId === e.agentId)
   if (found === undefined) return
   const { run, attempt } = found
-  // A reviewer moved to the background has no usage in its Agent result, which is async_launched.
-  if (attempt.usage === undefined && e.usage !== undefined) {
+  if (e.usage !== undefined) {
     const { model, ...usage } = e.usage
     price(attempt, model, usage)
   }

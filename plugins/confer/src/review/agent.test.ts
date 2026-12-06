@@ -73,7 +73,6 @@ function world(on: On, codex: { stdout: string }, handback?: string, storage = {
       agentId: `agent-${spawned.findIndex(s => s.tool_use_id === e.tool_use_id) + 1}`,
       resolvedModel: 'claude-opus-5-5',
       ...(status === 'async_launched' ? {} : {
-        usage: { input_tokens: 50, output_tokens: 5, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
         ...(handback === undefined ? {} : { handbackReport: { text: handback } }),
       }),
     } as never,
@@ -158,7 +157,24 @@ test('a reviewer moved to the background is priced from its turn.complete', asyn
   expect(done.report.sides.claude.costUsd).toBeGreaterThan(0)
 })
 
-test('a reviewer that replied with no usage reported is priced as unknown', async ($, on) => {
+// On Claude Code 2.1.337 the usage in a completed Agent result is that of the reviewer's last request alone.
+for (const first of ['Agent result', 'turn.complete']) {
+  test(`a reviewer is priced from its turn.complete when the ${first} arrives first`, async ($, on) => {
+    world(on, { stdout: codexSays(approved) }, approved)
+    const { run, agentCall, answer } = await reviewer($)
+    const usage = { input_tokens: 1000, output_tokens: 100, cache_creation_input_tokens: 10, cache_read_input_tokens: 20 }
+    const turn = () => answer(approved, { ...usage, model: 'claude-opus-5-5' })
+
+    if (first === 'turn.complete') await turn()
+    await agentCall()
+    if (first === 'Agent result') await turn()
+
+    const done = await call($, 'review_round', { run })
+    expect(done.report.sides.claude).toMatchObject({ tokens: usage, costUsd: estimateClaudeCostUsd('claude-opus-5-5', usage) })
+  })
+}
+
+test('a reviewer that replied with no usage reported is priced as unknown',async ($, on) => {
   world(on, { stdout: codexSays(approved) }, undefined, undefined, 'async_launched')
   const { run, agentCall, answer } = await reviewer($)
 
