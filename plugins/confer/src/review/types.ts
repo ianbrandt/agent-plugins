@@ -27,6 +27,8 @@ export type Reply = {
   rulings: Ruling[]
   coverage: string[]
   limitations: string[]
+  // New low findings of a later round of a review, which are reported but never ruled on.
+  dropped?: ReportedFinding[]
 }
 
 export type Status =

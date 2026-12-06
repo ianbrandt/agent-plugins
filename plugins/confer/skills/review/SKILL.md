@@ -64,6 +64,8 @@ From `report`, print:
   A fixed finding is not counted in `Found N issues`.
 - For an ending other than `complete`, the findings in `singleReviewer` as single-reviewer
   findings, never `No issues found`, after the findings of the phases that completed.
+- The findings in `droppedLow`, one line each, as low findings one reviewer raised after round one
+  that were not ruled on. They are not counted in `Found N issues`.
 - Fix outcomes, when a fix review ran.
 - Coverage and limitations of each side, its requested and resolved models, tokens, and cost.
 

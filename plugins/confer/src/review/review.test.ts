@@ -345,6 +345,23 @@ test('each finding in the report has the round it was raised in', async ($, on) 
   expect(done.report.confirmed).toMatchObject([{ id: 'C1', round: 1 }, { id: 'X1', round: 2 }])
 })
 
+test('a low finding raised after round one adds no round, and is reported as dropped', async ($, on) => {
+  const { spawned } = world(on, { codex: [codexSays(first()), codexSays(later([ruling('C1', 'agree')], [bug('1', { severity: 'low', line: 9 })]))] })
+
+  const round1 = await begin($)
+  await claude($, round1, first([bug('1')]))
+  await claude($, await call($, 'review_round', { run: round1.run }), later([ruling('C1', 'agree')]))
+  const done = await call($, 'review_round', { run: round1.run })
+
+  expect(spawned[1]!.prompt).toContain('only new findings of high or medium severity')
+  expect(done.report).toMatchObject({
+    outcome: 'complete',
+    summary: '1 confirmed, 0 unresolved.',
+    phases: [{ rounds: 2, stop: 'consensus' }],
+    droppedLow: [{ id: '1', foundBy: 'codex', phase: 0, round: 2, severity: 'low', line: 9, status: 'not ruled on' }],
+  })
+})
+
 test('a defect both reviewers found is fixed once', async ($, on) => {
   let fixed = false
   const { codexPrompts } = world(on, {

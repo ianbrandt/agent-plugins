@@ -81,6 +81,13 @@ uses native events only. Under some managed settings, a user plugin's `classic.*
   the third of the four reviews, given the first two, ended in three rounds with no dispute and no
   probe, against five rounds, eight disputes, and three probes, and its reviewers cost $3.46
   against $12.20.
+- After round one of a review, a new finding is taken only at high or medium severity. A new
+  finding needs one more round from both sides, and in four reviews on Confer 0.19.0, seven of the
+  eight findings raised in rounds two and three were low; one run's fourth round cost $2.65 for two
+  of them. A new low finding is dropped from the reply rather than failing it, and is listed in the
+  report's `droppedLow` as not ruled on. In a fix review, a low finding is kept when it has `of`,
+  since a fix outcome is computed from it, or `preexisting`, since it needs no ruling. In a plan
+  review, every new point is kept.
 - In `/confer:ask`, each side answers in the first round without seeing the other's answer, and the
   session only relays. A draft to critique, or one side critiquing the other's first answer, anchors
   both on its framing. `/confer:plan` starts from the session's draft, since only that session can

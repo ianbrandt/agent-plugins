@@ -68,7 +68,7 @@ export function receive(run: RunState, attempt: Attempt, text: string): void {
     const id = group.find(f => selected.includes(f.id))?.id
     if (id !== undefined) for (const f of group) head.set(f.id, id)
   }
-  const parsed = parseReply(text, { isFirstRound: attempt.round === 1, isFixPhase: attempt.phase > 0, own, other, known, selected: [...head.keys()], isAsk })
+  const parsed = parseReply(text, { isFirstRound: attempt.round === 1, isFixPhase: attempt.phase > 0, own, other, known, selected: [...head.keys()], isAsk, isDesign: run.design !== undefined })
   if ('error' in parsed) return fail(attempt, `The reply is invalid: ${parsed.error}`)
   attempt.reply = { ...parsed.reply, findings: parsed.reply.findings.map(f => (f.of === undefined ? f : { ...f, of: head.get(f.of)! })) }
   if (parsed.reply.verdict === 'BLOCKED') return fail(attempt, `The reviewer was blocked: ${parsed.reply.limitations.join(' ')}`)

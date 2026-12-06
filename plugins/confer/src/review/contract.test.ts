@@ -144,6 +144,20 @@ test('a later round may report findings and a verdict, but checks only BLOCKED',
   expect(error({ rulings, summary: 4 }, laterRound)).toMatch(/summary must be a non-empty string/)
 })
 
+test('a new low finding in a later round of a review is dropped, and the reply is accepted', () => {
+  const low = { ...finding, id: 'b', severity: 'low' }
+  const medium = { ...finding, id: 'c', severity: 'medium' }
+  const fixRound = { ...laterRound, isFixPhase: true, selected: ['C1'] }
+
+  expect(parseReply(JSON.stringify({ rulings, findings: [low, medium] }), laterRound)).toMatchObject({ reply: { findings: [medium], dropped: [low] } })
+  expect(parseReply(JSON.stringify({ rulings, findings: [medium] }), laterRound)).not.toMatchObject({ reply: { dropped: expect.anything() } })
+  // In a fix review, a low finding is kept when it has `of` or `preexisting`.
+  const kept = [{ ...low, id: 'e', of: 'C1' }, { ...low, id: 'd', preexisting: true }]
+  expect(parseReply(JSON.stringify({ rulings, findings: [low, ...kept] }), fixRound)).toMatchObject({ reply: { findings: kept, dropped: [low] } })
+  expect(parseReply(JSON.stringify({ rulings, findings: [low] }), { ...laterRound, isDesign: true })).toMatchObject({ reply: { findings: [low] } })
+  expect(parseReply(JSON.stringify({ ...review, verdict: 'APPROVED', findings: [low] }), firstRound)).toMatchObject({ reply: { findings: [low] } })
+})
+
 test('an agree may mark a finding of the other side as the same defect', () => {
   const same = (id: string, other: string) => [{ id: 'C1', ruling: 'agree', evidence: 'yes', ...(id === 'C1' && { same: other }) }, { id: 'X1', ruling: 'agree', evidence: 'yes', ...(id === 'X1' && { same: other }) }]
 

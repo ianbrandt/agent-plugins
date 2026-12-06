@@ -12,6 +12,8 @@ export type ReplyExpectation = {
   selected: string[]
   // A question: each reply gives answers, stored as findings, and stands by exactly one.
   isAsk?: boolean
+  // A plan review, in which a new low point is kept in a later round.
+  isDesign?: boolean
 }
 
 type Json = Record<string, unknown>
@@ -77,12 +79,16 @@ function validate(value: Json, expectation: ReplyExpectation): Reply {
   if (expectation.isAsk) return validateAsk(value, expectation)
   const verdict = value.verdict === undefined && !expectation.isFirstRound ? undefined : oneOf(value.verdict, 'verdict', verdicts)
   const summary = value.summary === undefined && !expectation.isFirstRound ? undefined : text(value.summary, 'summary')
-  const findings = list(value.findings, 'findings').map((f, i) => finding(f, `findings[${i}]`, expectation))
+  const reported = list(value.findings, 'findings').map((f, i) => finding(f, `findings[${i}]`, expectation))
+  // A new finding costs one more round from both reviewers, which a low one is not worth. A fix outcome is computed from a finding with `of`, and a preexisting finding needs no ruling, so both are kept.
+  const isDropped = (f: ReportedFinding) => !expectation.isFirstRound && !expectation.isDesign && f.severity === 'low' && f.of === undefined && f.preexisting !== true
+  const findings = reported.filter((f) => !isDropped(f))
+  const dropped = reported.filter(isDropped)
   const coverage = strings(value.coverage, 'coverage')
   const limitations = strings(value.limitations, 'limitations')
 
   const ids = new Set<string>()
-  for (const { id } of findings) {
+  for (const { id } of reported) {
     if (ids.has(id)) throw new Invalid(`findings has two findings with the id "${id}": ids must be unique.`)
     ids.add(id)
   }
@@ -107,6 +113,7 @@ function validate(value: Json, expectation: ReplyExpectation): Reply {
     rulings,
     coverage,
     limitations,
+    ...(dropped.length > 0 && { dropped }),
   }
 }
 

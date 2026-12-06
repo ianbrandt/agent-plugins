@@ -144,7 +144,7 @@ function contract(isFirst: boolean, isFix: boolean): string[] {
     '',
     fence(`{ "rulings": [{ "id": "X1", "ruling": "agree | dispute | withdraw", "evidence": "..." }],\n  "findings": [${finding}],\n  "coverage": ["..."], "limitations": [] }`, 'json'),
     '',
-    'Give exactly one ruling for each id listed below, and none for any other. On your own finding, rule `agree` to stand by it, or `withdraw`. On the other reviewer\'s, rule `agree` or `dispute`. `severity` may be set when you agree with the other reviewer\'s finding. When the other reviewer\'s finding is the same defect as one of yours, agree with both, and set `same` on your agree with theirs to the id of yours. `findings` holds only new findings, and may be empty.',
+    `Give exactly one ruling for each id listed below, and none for any other. On your own finding, rule \`agree\` to stand by it, or \`withdraw\`. On the other reviewer's, rule \`agree\` or \`dispute\`. \`severity\` may be set when you agree with the other reviewer's finding. When the other reviewer's finding is the same defect as one of yours, agree with both, and set \`same\` on your agree with theirs to the id of yours. \`findings\` holds only new findings of high or medium severity, and may be empty. A new low finding is not ruled on${isFix ? ', unless it sets `of` or `preexisting`' : ''}.`,
   ]
 }
 

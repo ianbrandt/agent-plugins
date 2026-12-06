@@ -68,6 +68,8 @@ const isBetweenRounds = (run: RunState, p: Phase) => (run.design !== undefined |
 export function report(run: RunState) {
   const isAsk = run.ask !== undefined
   const show = (f: Finding) => view(f, isAsk)
+  // A BLOCKED attempt's reply is stored, but only an accepted reply is reported.
+  const droppedLow = run.attempts.flatMap(a => (a.status === 'replied' ? (a.reply!.dropped ?? []).map(f => ({ ...f, foundBy: a.side, phase: a.phase, round: a.round, status: 'not ruled on' })) : []))
   const common = {
     ...(isAsk && { question: run.ask!.question }),
     outcome: run.status,
@@ -88,6 +90,7 @@ export function report(run: RunState) {
       ...(run.nested.length > 0 ? [`The untracked nested repositories ${run.nested.join(', ')} were not reviewed.`] : []),
     ],
     sides: { claude: side(run, 'claude'), codex: side(run, 'codex') },
+    ...(droppedLow.length > 0 && { droppedLow }),
   }
   if (run.status === 'nothing-to-review') return { ...common, summary: 'Nothing to review' }
   if (run.status === 'failed' || run.phases.length === 0) return { ...common, summary: run.note ?? 'The review could not start.' }
