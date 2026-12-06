@@ -105,10 +105,10 @@
         "source": "git-subdir",
         "url": "https://github.com/ianbrandt/agent-plugins.git",
         "path": "plugins/confer",
-        "ref": "confer-v0.21.0",
-        "sha": "15c02dca0a24c3dc13b463676f92b0ee9949a2df"
+        "ref": "confer-v0.21.1",
+        "sha": "3c734c3290ad56b009e018d8fa7a161689699a72"
       },
-      "version": "0.21.0",
+      "version": "0.21.1",
       "description": "Claude and Codex challenge each other's analysis, requirements, designs, code reviews, and answers to a question until they agree.",
       "keywords": ["code-review", "planning", "codex", "second-opinion", "consensus"]
     }
