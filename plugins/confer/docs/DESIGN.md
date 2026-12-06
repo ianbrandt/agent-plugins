@@ -23,6 +23,17 @@ uses native events only. Under some managed settings, a user plugin's `classic.*
   at xhigh. On FrontierCode 2.0 in the 2026-11-09 launch post, Fable 5.2 scored 45.3% at high for
   $6.72 a task, against 43.4% for $5.18 for Opus 5.5 at xhigh. At max it scored below its xhigh
   for about three times the cost, so it is not run at max at any tier by default.
+- About half the cost of the Claude side's first round is output tokens, and under a fifth is cached
+  input read again. On 2026-12-05, three changes were each measured once against a baseline on a
+  30-file change in a large monorepo, at the critical tier, with costs summed from the reviewer's
+  transcript. The baseline round cost $6.69 in 13.8 minutes, $3.07 of it output. With the diff in
+  the prompt, it cost $6.99, so the diff is still read through the Git tool. When the reviewer was told
+  in the review brief to give each Grep a path and a `head_limit` and to read a file once, the
+  round cost $5.12, with 75K characters of Grep results against 117K, so that sentence was kept. At medium
+  effort it cost $3.55 in 6.3 minutes, but the one medium finding of the baseline was not raised,
+  so the critical tier stays at high. None of the three can be ranked from the review
+  eval: at the critical tier, 20 of 22 planted defects were found with the baseline and with the
+  brief sentence, and 22 at medium effort.
 - By default, Codex runs `gpt-6.2-sol` at the routine and complex tiers and `gpt-6.2-astra` at the
   critical and escalation tiers. In the review eval on 2026-11-25, each found all seven planted
   defects at its tiers with no failed or partial run, as `gpt-6.1-sol` and `gpt-6-astra` did, so

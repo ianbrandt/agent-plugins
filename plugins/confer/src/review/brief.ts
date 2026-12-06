@@ -21,6 +21,9 @@ export function tools(run: RunState, side: ReviewSide): string {
     : `Your Git access is the mcp__confer__git tool: call it with run "${run.id}" and the Git arguments as a list, such as ["diff", "<base>", "<tree>"]. Read files with Read, Grep, and Glob.`
 }
 
+// Grep results and paged reads of a file already read were most of the content in a Claude reviewer's context in a monorepo review.
+const economy = (side: ReviewSide) => (side === 'claude' ? ' Give each Grep a path and a head_limit, and read a file once: in full where it fits, and never the same lines twice.' : '')
+
 const rules = [
   '## What counts',
   '',
@@ -71,7 +74,7 @@ export function brief(run: RunState, side: ReviewSide): string {
   return [
     '# Review brief',
     '',
-    `You are ${name[side]}, one of two independent reviewers of a code change; ${name[other(side)]} is the other. You are read-only: read files and Git objects, and never edit, build, or run anything. ${tools(run, side)}`,
+    `You are ${name[side]}, one of two independent reviewers of a code change; ${name[other(side)]} is the other. You are read-only: read files and Git objects, and never edit, build, or run anything. ${tools(run, side)}${economy(side)}`,
     '',
     '## Intent',
     '',
@@ -95,7 +98,7 @@ function fixBrief(run: RunState, phase: Phase, side: ReviewSide): string {
   return [
     '# Fix review brief',
     '',
-    `You are ${name[side]}, one of two independent reviewers of fixes to findings of an earlier review; ${name[other(side)]} is the other. You are read-only: read files and Git objects, and never edit, build, or run anything. ${tools(run, side)}`,
+    `You are ${name[side]}, one of two independent reviewers of fixes to findings of an earlier review; ${name[other(side)]} is the other. You are read-only: read files and Git objects, and never edit, build, or run anything. ${tools(run, side)}${economy(side)}`,
     '',
     '## Scope',
     '',

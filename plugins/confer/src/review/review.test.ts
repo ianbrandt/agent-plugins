@@ -250,6 +250,8 @@ test('a two-round review reaches consensus, each reviewer reading the other\'s r
   expect(spawned[0]).toMatchObject({ model: 'opus', cwd: top, background: false })
   expect(spawned[0]!.prompt).toContain('# Review brief')
   expect(spawned[0]!.prompt).toContain('mcp__confer__git')
+  expect(spawned[0]!.prompt).toContain('Give each Grep a path and a head_limit')
+  expect(codexPrompts[0]).not.toContain('head_limit')
   expect(codexPrompts[0]).toContain('`cat`, `sed -n`, `rg`, and `git show`')
   expect(codexPrompts[0]).toContain('git diff head1 tree1')
 
