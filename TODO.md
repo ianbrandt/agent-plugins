@@ -21,8 +21,10 @@ Checked on 2026-11-20 with Confer 0.17.3 already installed, so step 1 was not ne
 
 ### What is still open
 
-- Whether a sweep removes the `checkout` worktree of a run left at `running` after its session
-  ended.
+- Nothing on this machine. On 2026-12-08, the sweep at the start of a Confer 0.22.0 review set
+  `6f6445f0` and `e908e486` to `expired` and removed their `checkout` worktrees, which are gone
+  from disk and from `git worktree list` in the reviewed repo. The 26 runs that ended more
+  than a week earlier were deleted.
 
 ## Analyze the Mac results of the session-skills confirm-push prompt
 
