@@ -143,11 +143,18 @@ higher instead when the account is not served Fable. In the desktop app, Opus al
 tier but `escalation` once 80% or more of the weekly Fable limit is used. Pass `--claude-model fable`
 to run Fable anyway.
 
-The `fable` alias can resolve to Fable 5.1, which scored below Opus 5.5 at High on every benchmark
-run for the tier table. On such an account, set `claudeCriticalModel` to `opus` with
-`claudeCriticalEffort` at `xhigh`, and `claudeEscalationModel` to `opus` with
-`claudeEscalationEffort` at `max`. To run a specific Fable id, set `ANTHROPIC_DEFAULT_FABLE_MODEL`
-and keep the model setting at `fable`: a Fable id in the setting is not checked.
+Each default model is the newest one at the release. Where your account is not served a default,
+or serves it under another id, set that tier's model setting to an id it is served. When Codex
+refuses a model, the setting to change is shown in the error. On an account served neither
+`gpt-6.3-astra` nor Fable 5.2, for example, set `codexCriticalModel` and `codexEscalationModel` to
+`gpt-6.2-astra`, and `claudeCriticalModel` to `opus` with `claudeCriticalEffort` at `xhigh`. A tier
+set this way stays on its model after a release with a newer default, until you clear the setting.
+
+The `fable` alias can resolve to an older Fable, such as 5.1, which scored below Opus 5.5 at High on
+every benchmark run for the tier table. On such an account, also set `claudeEscalationModel` to
+`opus` with `claudeEscalationEffort` at `max`. To run a specific Fable id, set
+`ANTHROPIC_DEFAULT_FABLE_MODEL` and keep the model setting at `fable`: a Fable id in the setting is
+not checked.
 
 ### Run with Nobody Watching
 

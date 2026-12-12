@@ -48,8 +48,13 @@ uses native events only. Under some managed settings, a user plugin's `classic.*
 - Where a tier's Claude model is the `fable` alias, Confer sends a one-line completion to that alias
   before the run. Where that call is refused by the engine or answered with a 404, the run falls
   back to Opus one effort level up. Which Fable answers is not visible to that check, so an account
-  served Fable 5.1 is set to Opus in the settings instead. A model set with `--claude-model` is
+  served an older Fable is set to Opus in the settings instead. A model set with `--claude-model` is
   never checked.
+- Each default model is the newest one at the release, and an account that is not served a default
+  is set per tier in the model settings. Codex has no such check: an unserved id ends the attempt
+  with "The '<id>' model is not supported", and Confer adds the name of the tier's Codex model
+  setting to that error. An automatic fallback list was designed and declined on 2026-12-12 as more
+  code than one setting change per release is worth.
 - Fable usage is not reported to a hook: `$.session.usage()` returned only a `seven_day` window
   on 2026-11-13, even after a Fable call. The desktop app's `get_usage` tool reports it, so the
   conductor passes it as `fableUsedPercent`. At 80% or more, every Fable tier but escalation falls
