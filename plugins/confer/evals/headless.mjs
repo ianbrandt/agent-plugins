@@ -17,8 +17,10 @@ export const must = (r, what) => {
   return r.stdout
 }
 
-// A fixed identity and date, so the reviewers see no real author and every build of a case has the same SHAs.
-const identity = { GIT_AUTHOR_NAME: 'Eval Author', GIT_AUTHOR_EMAIL: 'author@example.invalid', GIT_COMMITTER_NAME: 'Eval Author', GIT_COMMITTER_EMAIL: 'author@example.invalid', GIT_AUTHOR_DATE: '2000-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2000-01-01T00:00:00Z' }
+// A fixed identity, so the reviewers see no real author. The date is the run's start, so a case's base commit differs between runs
+// started at least a second apart, and a review is not briefed with the findings of an earlier run's review of the same base commit.
+const started = new Date().toISOString()
+const identity = { GIT_AUTHOR_NAME: 'Eval Author', GIT_AUTHOR_EMAIL: 'author@example.invalid', GIT_COMMITTER_NAME: 'Eval Author', GIT_COMMITTER_EMAIL: 'author@example.invalid', GIT_AUTHOR_DATE: started, GIT_COMMITTER_DATE: started }
 export const commit = (dir, message) => {
   must(git(dir, 'add', '-A'), 'git add')
   must(spawnSync('git', ['-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message], { cwd: dir, encoding: 'utf8', env: { ...process.env, ...identity } }), 'git commit')
