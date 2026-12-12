@@ -66,11 +66,11 @@ test('each tier pairs the models and efforts of the table', async ($, on) => {
   ])
   expect(await sides('critical')).toEqual([
     { model: 'fable', effort: 'high' },
-    { model: 'gpt-6.2-astra', effort: 'high' },
+    { model: 'gpt-6.3-astra', effort: 'high' },
   ])
   expect(await sides('escalation')).toEqual([
     { model: 'fable', effort: 'xhigh' },
-    { model: 'gpt-6.2-astra', effort: 'max' },
+    { model: 'gpt-6.3-astra', effort: 'max' },
   ])
 })
 
@@ -187,7 +187,7 @@ test('no question is asked when arguments set both sides or the tier', async ($,
   expect(second).toEqual({
     tier: 'critical',
     claude: { model: 'fable', effort: 'high' },
-    codex: { model: 'gpt-6.2-astra', effort: 'high' },
+    codex: { model: 'gpt-6.3-astra', effort: 'high' },
     args: [],
   })
   expect(asked).toEqual([])

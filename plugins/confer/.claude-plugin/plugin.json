@@ -86,13 +86,13 @@
       "type": "string",
       "title": "Codex critical model",
       "description": "The model id Codex passes to its provider at the critical tier. For a non-OpenAI Codex provider, leave the default and run `/confer:import-codex-models` after install to copy ids from `$CODEX_HOME/config.toml`.",
-      "default": "gpt-6.2-astra"
+      "default": "gpt-6.3-astra"
     },
     "codexEscalationModel": {
       "type": "string",
       "title": "Codex escalation model",
       "description": "The model id Codex passes to its provider at the escalation tier. For a non-OpenAI Codex provider, leave the default and run `/confer:import-codex-models` after install to copy ids from `$CODEX_HOME/config.toml`.",
-      "default": "gpt-6.2-astra"
+      "default": "gpt-6.3-astra"
     },
     "maxRounds": {
       "type": "number",

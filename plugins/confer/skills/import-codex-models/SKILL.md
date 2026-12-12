@@ -69,4 +69,4 @@ own slugs.
 - Existing values under the four tier keys are overwritten on each import.
   Warn the user before writing where the keys already contain user-set ids
   that differ from both the plugin's packaged defaults (`gpt-6.2-sol`,
-  `gpt-6.2-astra`) and the ids about to be written.
+  `gpt-6.3-astra`) and the ids about to be written.
