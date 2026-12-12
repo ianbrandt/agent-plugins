@@ -1376,7 +1376,27 @@ test('a failed Codex attempt is run again at once, and a timeout of the second e
     { phase: 0, round: 1, attempt: 1, failure: expect.stringContaining('confer-no-such-model') },
     { phase: 0, round: 1, attempt: 2, failure: 'Codex did not finish within 1800000 ms.' },
   ])
+  expect(done.report.sides.codex.failures[0].failure).not.toContain('setting')
   expect(done.report.singleReviewer.claude).toEqual([])
+})
+
+test("a Codex refusal of the requested model is followed by the name of the tier's Codex model setting", { options: { codexComplexModel: 'confer-no-such-model' } }, async ($, on) => {
+  const { clock } = world(on, { codex: [unknownModel, unknownModel] })
+
+  const round1 = await begin($)
+  await claude($, round1, first())
+  const pending = call($, 'review_round', { run: round1.run })
+  await clock.settle()
+  const done = await pending
+
+  expect(done.report.sides.codex.failures).toMatchObject([
+    {
+      attempt: 1,
+      failure:
+        "The 'confer-no-such-model' model is not supported when using Codex with a ChatGPT account. Set a model id this Codex account is served in the `codexComplexModel` setting.",
+    },
+    { attempt: 2 },
+  ])
 })
 
 // Two fast Codex failures ended the run while the Claude reviewer still read the worktree, which the end removed.

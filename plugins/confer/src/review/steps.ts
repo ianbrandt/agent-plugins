@@ -2,7 +2,8 @@ import type { EngineInterface, PluginOptions } from 'claude-code'
 import { isWindowsPath, runCodex } from '../codex/run'
 import type { CodexRunResult } from '../codex/run'
 import { git, removeWorktree } from '../codex/worktree'
-import { current, fail, failures, newAttempt, receive } from './attempts'
+import { withModelHint } from '../tier/tier'
+import { current, fail, failures, newAttempt, phaseOf, receive } from './attempts'
 import { logEnd, logStart } from './progress'
 import { save } from './state'
 import type { Attempt, RunState } from './state'
@@ -93,7 +94,7 @@ export async function runCodexAttempts($: EngineInterface, run: RunState, option
       attempt.status = 'limited'
       run.status = 'paused'
       run.pause = { limit: result.status!, error: result.error ?? result.status!, retryAt: retryTime(result.retryAt) }
-    } else fail(attempt, result.error ?? `Codex ended ${result.status}.`)
+    } else fail(attempt, result.error === undefined ? `Codex ended ${result.status}.` : withModelHint(result.error, attempt.model, phaseOf(run).tier))
     await logEnd($, run, attempt)
     await save($, run, now)
     if (attempt.status === 'limited') return 'paused'

@@ -68,6 +68,12 @@ export async function refreshClaude($: EngineInterface, tier: Tier, args: string
   return claudeSide($, tier, parse(args).set, options, checkPercent(fableUsedPercent))
 }
 
+// Codex refuses a model the account is not served with "The '<id>' model is not supported", in 0.167.0 through 0.177.3.
+export function withModelHint(error: string, model: string, tier: Tier): string {
+  if (!error.includes(`The '${model}' model is not supported`)) return error
+  return `${error} Set a model id this Codex account is served in the \`codex${capitalized(tier)}Model\` setting.`
+}
+
 export const fallbackOf = (choice: { fallback?: Fallback }) => (choice.fallback === undefined ? {} : { fallback: choice.fallback })
 
 export function checkPercent(value: unknown): number | undefined {
